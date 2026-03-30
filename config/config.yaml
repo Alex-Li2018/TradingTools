@@ -1,0 +1,190 @@
+# TradingAgent 主配置文件
+# 策略：低成本方案 + Level2 数据 + 简单舆情
+
+# 系统配置
+system:
+  environment: development  # development/staging/production
+  log_level: DEBUG
+  log_format: json
+  max_concurrent_agents: 10
+  request_timeout: 30s
+
+# LLM 配置
+llm:
+  providers:
+    anthropic:
+      api_key: "${ANTHROPIC_API_KEY}"
+      base_url: https://api.anthropic.com
+      models:
+        - id: claude-opus-4
+          enabled: true
+          qps_limit: 10
+        - id: claude-sonnet-4
+          enabled: true
+          qps_limit: 50
+    # 国产模型备选
+    aliyun:
+      api_key: "${ALIYUN_API_KEY}"
+      models:
+        - id: qwen-max
+          enabled: false
+    baidu:
+      api_key: "${BAIDU_API_KEY}"
+      models:
+        - id: ernie-bot-4
+          enabled: false
+
+# 数据源配置
+# 策略：低成本方案 + Level2 数据 + 简单舆情
+data_sources:
+  # 基础行情数据
+  primary: tushare
+  fallback: baostock
+
+  # 实时行情
+  realtime:
+    - sina
+    - qq
+
+  # Level2 数据（爬取）
+  level2:
+    - eastmoney
+    - sina
+
+  # 舆情数据
+  sentiment:
+    - sina
+    - cls
+    - 21jingji
+    - qq
+
+  tushare:
+    token: "${TUSHARE_TOKEN}"
+    qps_limit: 5
+    retry_times: 3
+    # 预算：~200 元/年（基础积分）
+
+  baostock:
+    retry_times: 3
+    # 免费，社区维护
+
+  sina:
+    enabled: true
+    # 免费实时行情
+
+  qq:
+    enabled: true
+    # 备用实时行情
+
+  eastmoney:
+    enabled: true
+    # Level2 数据、资金流向
+    crawl_delay: 1s  # 避免反爬
+
+  cls:
+    enabled: true
+    # 财联社
+    crawl_delay: 2s
+
+  sichuang:
+    enabled: true
+    # 21 世纪经济报道
+    crawl_delay: 2s
+
+# Agent 配置
+agents:
+  technical:
+    enabled: true
+    model: claude-sonnet-4
+    temperature: 0.3
+    max_tokens: 2000
+    tools: ["ma", "macd", "rsi", "pattern", "trend", "support_resistance"]
+
+  fundamental:
+    enabled: true
+    model: claude-sonnet-4
+    temperature: 0.2
+    max_tokens: 2000
+    tools: ["valuation", "growth", "profitability", "dupont"]
+
+  capital:
+    enabled: true
+    model: claude-sonnet-4
+    temperature: 0.3
+    max_tokens: 2000
+    tools: ["northbound", "mainforce", "large_order"]
+
+  sentiment:
+    enabled: true
+    model: claude-sonnet-4
+    temperature: 0.2
+    max_tokens: 2000
+    tools: ["news", "social", "bulletin"]
+
+  chief:
+    model: claude-opus-4
+    temperature: 0.4
+    max_tokens: 3000
+
+# 权重配置
+weights:
+  default:
+    technical: 0.25
+    fundamental: 0.25
+    capital: 0.25
+    sentiment: 0.25
+  # 按用户风险偏好调整
+  by_risk_profile:
+    conservative:
+      fundamental: 0.35
+      technical: 0.15
+      capital: 0.25
+      sentiment: 0.25
+    aggressive:
+      technical: 0.35
+      fundamental: 0.15
+      capital: 0.30
+      sentiment: 0.20
+
+# 风险管理
+risk_management:
+  max_position_single_stock: 0.30  # 单只股票最大仓位
+  stop_loss_default: 0.08          # 默认止损比例
+  max_drawdown_alert: 0.15         # 最大回撤预警
+  blacklisted_stocks: []           # 黑名单股票
+
+# 记忆配置
+memory:
+  vector_store: chromadb
+  vector_store_path: ./data/vector_db
+  embedding_model: bge-large-zh
+  max_short_term_items: 20
+  long_term_retention_days: 365
+
+# 监控配置
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+  metrics:
+    enabled: true
+    include:
+      - request_count
+      - response_time
+      - agent_performance
+      - error_rate
+  alert:
+    enabled: true
+    webhook: "${ALERT_WEBHOOK}"
+    thresholds:
+      error_rate: 0.05
+      response_time_p95: 10s
+
+# API 配置
+api:
+  host: 0.0.0.0
+  port: 8000
+  cors_origins: ["*"]
+  rate_limit:
+    enabled: true
+    requests_per_minute: 60
