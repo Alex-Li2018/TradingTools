@@ -7,10 +7,15 @@ from .adapters.base import BaseAdapter
 from .adapters.tushare_adapter import TushareAdapter
 from .adapters.baostock_adapter import BaostockAdapter
 from .adapters.sina_adapter import SinaAdapter
+from .adapters.qq_adapter import QQAdapter
+from .adapters.cls_adapter import CLSAdapter
+from .adapters.eastmoney_adapter import EastMoneyAdapter
+from .adapters.cninfo_adapter import CnInfoAdapter
+from .adapters.xueqiu_adapter import XueQiuAdapter
+from .adapters.century21_adapter import Century21Adapter
 from .market_rules import MarketRulesEngine, BoardType
 from .event_bus import EventBus, AsyncEventBus, Event, EventType, EventDetector, PriceEvent, NewsEvent
 from .data_manager import DataSourceManager
-from .news_crawler import NewsCrawler, SinaNewsCrawler, CLSCrawler, EBCrawler, CompositeNewsCrawler
 
 __all__ = [
     # Adapters
@@ -18,6 +23,12 @@ __all__ = [
     "TushareAdapter",
     "BaostockAdapter",
     "SinaAdapter",
+    "QQAdapter",
+    "CLSAdapter",
+    "EastMoneyAdapter",
+    "CnInfoAdapter",
+    "XueQiuAdapter",
+    "Century21Adapter",
     # Market Rules
     "MarketRulesEngine",
     "BoardType",
@@ -31,10 +42,4 @@ __all__ = [
     "NewsEvent",
     # Data Manager
     "DataSourceManager",
-    # News Crawler
-    "NewsCrawler",
-    "SinaNewsCrawler",
-    "CLSCrawler",
-    "EBCrawler",
-    "CompositeNewsCrawler",
 ]

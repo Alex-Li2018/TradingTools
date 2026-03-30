@@ -16,9 +16,7 @@ from src.environment import (
     EventType,
     EventDetector,
     SinaAdapter,
-    CompositeNewsCrawler,
-    SinaNewsCrawler,
-    CLSCrawler,
+    CLSAdapter,
 )
 
 
@@ -133,31 +131,31 @@ def example_event_bus():
 
 
 def example_news_crawler():
-    """新闻爬虫示例"""
+    """新闻获取示例"""
     print("\n" + "=" * 50)
-    print("新闻爬虫示例")
+    print("新闻获取示例")
     print("=" * 50)
 
-    # 组合爬虫
-    crawler = CompositeNewsCrawler()
-    crawler.add_crawler(SinaNewsCrawler({"crawl_delay": 1.0}))
-    crawler.add_crawler(CLSCrawler({"crawl_delay": 2.0}))
+    # 使用数据管理器获取新闻
+    config = {
+        "data_sources": {
+            "cls": {"enabled": True},
+            "21century": {"enabled": True},
+        }
+    }
+
+    manager = DataSourceManager(config)
+    manager.initialize()
 
     # 获取新闻
     print("获取最新财经新闻...")
-    news_list = crawler.get_all_news(limit_per_source=5)
+    news_list = manager.get_news(limit=10)
 
     print(f"\n获取到 {len(news_list)} 条新闻:")
     for i, news in enumerate(news_list[:10], 1):
-        print(f"{i}. [{news['source']}] {news['title'][:50]}...")
+        print(f"{i}. [{news.get('source', 'N/A')}] {news.get('content', news.get('title', ''))[:50]}...")
 
-    # 情感摘要
-    summary = crawler.get_sentiment_summary(news_list)
-    print(f"\n情感摘要:")
-    print(f"  总体：{summary['overall']}")
-    print(f"  正面：{summary['positive']}")
-    print(f"  中性：{summary['neutral']}")
-    print(f"  负面：{summary['negative']}")
+    manager.shutdown()
 
 
 def main():

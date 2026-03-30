@@ -49,7 +49,13 @@ class BaostockAdapter(BaseAdapter):
             raise RuntimeError("Baostock 未连接")
 
         # 转换股票代码格式
-        ts_code = symbol.lower().replace(".", "")
+        # Baostock 格式：市场代码。股票代码 (如 sh.600000)
+        if symbol.endswith(".SH"):
+            ts_code = "sh." + symbol.replace(".SH", "")
+        elif symbol.endswith(".SZ"):
+            ts_code = "sz." + symbol.replace(".SZ", "")
+        else:
+            ts_code = symbol.lower()
 
         try:
             import baostock as bs

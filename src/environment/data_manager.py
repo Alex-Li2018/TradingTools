@@ -11,6 +11,12 @@ from .adapters.base import BaseAdapter
 from .adapters.tushare_adapter import TushareAdapter
 from .adapters.baostock_adapter import BaostockAdapter
 from .adapters.sina_adapter import SinaAdapter
+from .adapters.qq_adapter import QQAdapter
+from .adapters.cls_adapter import CLSAdapter
+from .adapters.eastmoney_adapter import EastMoneyAdapter
+from .adapters.cninfo_adapter import CnInfoAdapter
+from .adapters.xueqiu_adapter import XueQiuAdapter
+from .adapters.century21_adapter import Century21Adapter
 
 
 class DataSourceManager:
@@ -55,6 +61,43 @@ class DataSourceManager:
             adapter = SinaAdapter()
             if adapter.connect():
                 self.register_adapter("sina", adapter)
+
+        # QQ (腾讯财经)
+        if "qq" in self._adapters or ds_config.get("qq"):
+            adapter = QQAdapter()
+            if adapter.connect():
+                self.register_adapter("qq", adapter)
+
+        # CLS (财联社)
+        if "cls" in self._adapters or ds_config.get("cls"):
+            adapter = CLSAdapter()
+            if adapter.connect():
+                self.register_adapter("cls", adapter)
+
+        # EastMoney (东方财富)
+        if "eastmoney" in self._adapters or ds_config.get("eastmoney"):
+            adapter = EastMoneyAdapter()
+            if adapter.connect():
+                self.register_adapter("eastmoney", adapter)
+
+        # CnInfo (巨潮资讯)
+        if "cninfo" in self._adapters or ds_config.get("cninfo"):
+            adapter = CnInfoAdapter()
+            if adapter.connect():
+                self.register_adapter("cninfo", adapter)
+
+        # XueQiu (雪球)
+        if "xueqiu" in self._adapters or ds_config.get("xueqiu"):
+            xueqiu_config = ds_config.get("xueqiu", {})
+            adapter = XueQiuAdapter(xueqiu_config)
+            if adapter.connect():
+                self.register_adapter("xueqiu", adapter)
+
+        # Century21 (21 世纪经济报道)
+        if "21century" in self._adapters or ds_config.get("21century"):
+            adapter = Century21Adapter()
+            if adapter.connect():
+                self.register_adapter("21century", adapter)
 
         self._initialized = len(self._adapters) > 0
         return self._initialized

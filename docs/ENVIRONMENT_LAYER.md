@@ -53,21 +53,19 @@
 - 缓存机制（减少 API 调用）
 - 实时行情优先使用 Sina
 
-### 5. 新闻爬虫 (News Crawler)
+### 5. 新闻适配器 (News Adapters)
 
-**文件**: `src/environment/news_crawler.py`
+**文件**: `src/environment/adapters/cls_adapter.py`, `src/environment/adapters/century21_adapter.py`
 
 **功能**:
-- 新浪财经新闻爬取
-- 财联社电报爬取（带情感检测）
-- 21 世纪经济报道爬取
-- 组合爬虫（聚合多来源）
-- 情感摘要生成
+- 财联社电报快讯（7x24 小时）
+- 21 世纪经济报道深度新闻
+- 从网页 HTML 中解析数据（绕过 API 限制）
 
 **特性**:
 - 自动限流（防止被封 IP）
-- BeautifulSoup 解析
-- 简单情感分析（正面/中性/负面）
+- 无需额外依赖
+- 支持按股票代码过滤新闻
 
 ---
 
@@ -80,11 +78,16 @@ src/environment/
 │   ├── base.py              # 适配器基类
 │   ├── tushare_adapter.py   # Tushare 适配器
 │   ├── baostock_adapter.py  # Baostock 适配器
-│   └── sina_adapter.py      # 新浪财经适配器
+│   ├── sina_adapter.py      # 新浪财经适配器
+│   ├── qq_adapter.py        # 腾讯财经适配器
+│   ├── cls_adapter.py       # 财联社适配器
+│   ├── century21_adapter.py # 21 世纪经济报道适配器
+│   ├── eastmoney_adapter.py # 东方财富适配器
+│   ├── cninfo_adapter.py    # 巨潮资讯适配器
+│   └── xueqiu_adapter.py    # 雪球适配器
 ├── market_rules.py          # 市场规则引擎
 ├── event_bus.py             # 事件总线
-├── data_manager.py          # 数据源管理器
-└── news_crawler.py          # 新闻爬虫
+└── data_manager.py          # 数据源管理器
 ```
 
 ---
@@ -173,21 +176,26 @@ bus.start()
 detector.check_price_spike("000001.SZ", 10.5, 10.0)  # 5% 涨幅
 ```
 
-### 4. 新闻爬虫
+### 4. 新闻获取
 
 ```python
-from src.environment import CompositeNewsCrawler, SinaNewsCrawler, CLSCrawler
+from src.environment import DataSourceManager
 
-crawler = CompositeNewsCrawler()
-crawler.add_crawler(SinaNewsCrawler())
-crawler.add_crawler(CLSCrawler())
+config = {
+    "data_sources": {
+        "cls": {"enabled": True},
+        "21century": {"enabled": True},
+    }
+}
+
+manager = DataSourceManager(config)
+manager.initialize()
 
 # 获取新闻
-news_list = crawler.get_all_news(symbol="000001.SZ", limit_per_source=10)
+news_list = manager.get_news(symbol="000001.SZ", limit=20)
 
-# 情感摘要
-summary = crawler.get_sentiment_summary(news_list)
-print(f"总体情感：{summary['overall']}")
+for news in news_list:
+    print(f"[{news['source']}] {news['content'][:50]}...")
 ```
 
 ---
@@ -196,11 +204,11 @@ print(f"总体情感：{summary['overall']}")
 
 环境层已经完成核心功能，后续可以考虑：
 
-1. **更多数据源**: 添加腾讯财经、东方财富网等适配器
+1. **更多数据源**: 添加更多财经媒体适配器
 2. **Level2 数据**: 完善付费 Level2 数据源接入
 3. **WebSocket 实时推送**: 实现实时行情推送
 4. **数据持久化**: 将 K 线数据存储到本地数据库
-5. **爬虫优化**: 添加代理 IP 池、验证码处理等
+5. **舆情分析**: 添加 NLP 情感分析能力
 
 ---
 
@@ -213,9 +221,8 @@ pip install -r requirements.txt
 主要依赖：
 - pandas, numpy - 数据处理
 - requests - HTTP 请求
-- beautifulsoup4, lxml - HTML 解析
-- tushare - Tushare 数据源
-- baostock - Baostock 数据源
+- tushare - Tushare 数据源（可选，付费）
+- baostock - Baostock 数据源（免费）
 
 ---
 
